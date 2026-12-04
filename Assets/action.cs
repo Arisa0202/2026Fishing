@@ -171,7 +171,7 @@ public class action : MonoBehaviour
             if (Mathf.Abs(h) > 0.01f || Mathf.Abs(v) > 0.01f)
             {
                 accX = -v;
-                accY = h;
+                accY = -h;
                 accZ = 1.0f;
                 UpdateTargetRotation();
             }
