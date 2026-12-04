@@ -139,17 +139,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 382053e20c90cdc4c9dec973f8514755, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  portName: COM6
+  portName: COM5
   baudRate: 115200
   targetObject: {fileID: 475269711}
   rotationMultiplier: 1
   smoothSpeed: 10
+  minWaitBiteTime: 2
+  maxWaitBiteTime: 7
+  pullUpThreshold: 0.8
   hapticSource: {fileID: 0}
   castReleaseClip: {fileID: 0}
   underwaterLoopClip: {fileID: 0}
   hookHitClip: {fileID: 0}
   reelingLoopClip: {fileID: 0}
-  enableKeyboardDebug: 1
+  enableKeyboardDebug: 0
 --- !u!4 &475269711 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 8b48407a8991c454aa719dff922bc981, type: 3}

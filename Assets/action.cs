@@ -7,7 +7,7 @@ using System.Globalization;
 public class action : MonoBehaviour
 {
     [Header("Arduino シリアル通信設定")]
-    public string portName = "COM6";         // Arduinoが接続されているCOMポート名
+    public string portName = "COM5";         // Arduinoが接続されているCOMポート名
     public int baudRate = 115200;            // 通信速度
 
     private SerialPort serial;               // シリアル通信を制御するオブジェクト
