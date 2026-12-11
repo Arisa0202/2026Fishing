@@ -7,7 +7,7 @@ using System.Globalization;
 public class action : MonoBehaviour
 {
     [Header("Arduino シリアル通信設定")]
-    public string portName = "COM5";         // Arduinoが接続されているCOMポート名
+    public string portName = "COM4";         // Arduinoが接続されているCOMポート名
     public int baudRate = 115200;            // 通信速度
 
     private SerialPort serial;               // シリアル通信を制御するオブジェクト
@@ -39,7 +39,7 @@ public class action : MonoBehaviour
 
     private float accX;                      // センサーから受け取ったX軸の加速度
     private float accY;                      // センサーから受け取ったY軸の加速度
-    private float accZ = 1.0f;               // センサーから受け取ったZ軸の加速度）
+    private float accZ = 1.0f;               // センサーから受け取ったZ軸の加速度
     private Quaternion targetRotation;       // 竿が向かうべき目標の回転角度
 
     private int currentState = 1;            // 現在の状態（1:待機・構え, 2:水中待機, 3:つり上げ中）
@@ -75,7 +75,10 @@ public class action : MonoBehaviour
         try
         {
             serial = new SerialPort(portName, baudRate);
-            serial.ReadTimeout = 100; // 読み取りタイムアウト（ミリ秒）
+            serial.NewLine = "\n";
+            serial.DtrEnable = true;   // ESP32-S3からデータを受信するために必須
+            serial.RtsEnable = true;   // ESP32-S3からデータを受信するために必須
+            serial.ReadTimeout = 100;  // 読み取りタイムアウト（ミリ秒）
             serial.Open();
 
             running = true;
@@ -106,7 +109,12 @@ public class action : MonoBehaviour
                 dataQueue.Enqueue(data.Trim());    // 前後の空白を消してキューに入れる
             }
             catch (System.TimeoutException) { }    // データが来ていないだけなら無視して継続
-            catch { break; }                       // 切断などのエラー時はループを抜ける
+            catch (System.Exception e)
+            {
+                if (!running) break;
+                Debug.LogWarning("受信エラー: " + e.Message);
+                Thread.Sleep(10);
+            }
         }
     }
 
