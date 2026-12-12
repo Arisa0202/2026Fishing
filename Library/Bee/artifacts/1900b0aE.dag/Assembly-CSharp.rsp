@@ -338,7 +338,10 @@
 -r:"Library/Bee/artifacts/1900b0aE.dag/UnityEditor.UI.ref.dll"
 -r:"Library/Bee/artifacts/1900b0aE.dag/UnityEngine.UI.ref.dll"
 "Assets/action.cs"
+"Assets/Alstra Infinite/Fish - PolyPack/Models/FishSwim.cs"
+"Assets/Alstra Infinite/Fish - PolyPack/Models/SimpleWave.cs"
 "Assets/CameraFollow.cs"
+"Assets/IgniteCoders/Simple Water Shader/Resources/WaterReflection.cs"
 -langversion:9.0
 /deterministic
 /optimize+
