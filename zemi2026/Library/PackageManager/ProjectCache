@@ -1205,6 +1205,7 @@ m_ResolvedPackages:
     - 1.9.13
     - 2.0.0-exp.1
     - 2.0.0-exp.2
+    - 2.0.0-pre.1
     compatible:
     - 1.9.4
     - 1.9.5
