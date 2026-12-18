@@ -8,14 +8,14 @@ public class FishSwim : MonoBehaviour
     public float minChangeTime = 1.2f;   // 向きを変える最短時間（秒）
     public float maxChangeTime = 2.8f;   // 向きを変える最長時間（秒）
 
-    [Header("泳ぐ範囲（海の中）")]
-    public float swimRadius = 15.0f;
-    public float minY = 1.0f;
-    public float maxY = 4.0f;
+    [Header("泳ぐ範囲（配置した位置が基準）")]
+    public float swimRadius = 5.0f;      // 左右・前後の広がり
+    [Min(0f)]
+    public float verticalRange = 0.5f;   // 上下に動く幅（0にすると高さを固定）
 
     [Header("体の揺れ（泳ぎ感）")]
     public float wiggleSpeed = 6.0f;     // 揺れる速さ
-    public float wiggleAngle = 8.0f;     // 揺れる角度（0にすると揺れない）
+    public float wiggleAngle = 4.0f;     // 揺れる角度（0にすると揺れない）
 
     private Vector3 startPos;
     private Vector3 targetPos;
@@ -55,13 +55,18 @@ public class FishSwim : MonoBehaviour
 
         // 進行方向（揺れる前の向き）にまっすぐ進む
         transform.position += baseRotation * Vector3.forward * moveSpeed * Time.deltaTime;
+
+        // 慣性で上下の範囲外へはみ出さないように制限
+        Vector3 pos = transform.position;
+        pos.y = Mathf.Clamp(pos.y, startPos.y - verticalRange, startPos.y + verticalRange);
+        transform.position = pos;
     }
 
     void PickNewTarget()
     {
         float randomX = startPos.x + Random.Range(-swimRadius, swimRadius);
         float randomZ = startPos.z + Random.Range(-swimRadius, swimRadius);
-        float randomY = Random.Range(minY, maxY);
+        float randomY = startPos.y + Random.Range(-verticalRange, verticalRange);
 
         targetPos = new Vector3(randomX, randomY, randomZ);
         timer = 0f;
