@@ -1,37 +1,116 @@
-
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 public class FishingManager : MonoBehaviour
 {
+    [Header("次の釣りへの移行設定")]
+    public bool autoCatchNext = false;   // true: 画面外へ出たら自動で次の魚を釣る / false: 次のSpaceを待つ
+    public KeyCode resetKey = KeyCode.R; // 手動リセットキー
+
+    private FishCatch activeFish;
+    private FishCatch lastCaughtFish;
+
     void Update()
     {
+        // Rキーでいつでもリセット
+        if (Input.GetKeyDown(resetKey))
+        {
+            ResetCaughtFish();
+            return;
+        }
+
+        // 画面外へ抜け終わったら、待ち時間なしで即リセットして次の釣りへ移る
+        if (activeFish != null)
+        {
+            if (activeFish.IsCaught)
+            {
+                lastCaughtFish = activeFish;
+                ResetCaughtFish();
+
+                if (autoCatchNext)
+                {
+                    CatchRandomFish(lastCaughtFish);
+                }
+            }
+            else if (!activeFish.isActiveAndEnabled || activeFish.CanBeCaught)
+            {
+                activeFish = null;
+            }
+        }
+
         if (Input.GetKeyDown(KeyCode.Space))
         {
-            CatchRandomFish();
+            // 飛び込み中〜画面外へ退場中は二重起動を防ぐ
+            if (activeFish != null && activeFish.IsCatching)
+            {
+                return;
+            }
+
+            CatchRandomFish(lastCaughtFish);
         }
     }
 
-    void CatchRandomFish()
+    void CatchRandomFish(FishCatch excludeFish = null)
     {
-        // �V�[�����̂��ׂĂ�FishCatch��T��
         FishCatch[] allFish = FindObjectsOfType<FishCatch>();
         List<FishCatch> availableFish = new List<FishCatch>();
 
-        // �܂��ނ��Ă��Ȃ����������X�g�ɓ����
         foreach (FishCatch fish in allFish)
         {
-            if (fish.CanBeCaught)
+            if (fish.isActiveAndEnabled && fish.IsCatching)
+            {
+                activeFish = fish;
+                return;
+            }
+
+            if (fish.isActiveAndEnabled && fish.CanBeCaught)
             {
                 availableFish.Add(fish);
             }
         }
 
-        // �ނ�鋛������΁A�����_����1�C�����I��Œނ�グ��
-        if (availableFish.Count > 0)
+        // 全員が釣られ済みなら自動でリセットして選び直す
+        if (availableFish.Count == 0)
         {
-            int randomIndex = Random.Range(0, availableFish.Count);
-            availableFish[randomIndex].StartCatch();
+            ResetCaughtFish();
+            foreach (FishCatch fish in allFish)
+            {
+                if (fish.isActiveAndEnabled && fish.CanBeCaught)
+                {
+                    availableFish.Add(fish);
+                }
+            }
         }
+
+        if (availableFish.Count == 0)
+        {
+            Debug.Log("釣れる魚がいません。");
+            return;
+        }
+
+        // 2匹以上いるときは直前と同じ魚を避けて次を選ぶ
+        if (excludeFish != null && availableFish.Count > 1)
+        {
+            availableFish.Remove(excludeFish);
+        }
+
+        int randomIndex = Random.Range(0, availableFish.Count);
+        activeFish = availableFish[randomIndex];
+        activeFish.StartCatch();
+        Debug.Log(activeFish.name + " を釣り上げ開始！");
+    }
+
+    public void ResetCaughtFish()
+    {
+        FishCatch[] allFish = FindObjectsOfType<FishCatch>(true);
+        foreach (FishCatch fish in allFish)
+        {
+            if (fish.IsCaught || fish.IsCatching)
+            {
+                fish.ResetFish();
+            }
+        }
+        activeFish = null;
+        Debug.Log("魚をリセットしました。");
     }
 }
