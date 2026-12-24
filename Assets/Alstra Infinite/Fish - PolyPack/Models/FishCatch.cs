@@ -10,10 +10,10 @@ public class FishCatch : MonoBehaviour
 
     private enum CatchPhase
     {
-        Idle,           // 待機
+        Idle,
         FocusingCamera, // 先にカメラを魚の方へ向けている最中
         FocusHold,      // 中央に捉え終わったあとの一瞬の間
-        Pulling         // 引き上げから画面外へ退場中
+        Pulling         // 引き上げ〜回転〜画面外へ退場中
     }
 
     [Header("先にカメラを魚へ向ける設定（捉えてから引き上げる）")]
@@ -22,40 +22,40 @@ public class FishCatch : MonoBehaviour
     [Min(0f)]
     public float focusTurnSpeed = 10.0f;       // 最初に魚の方へカメラを向ける速さ
     [Min(0.1f)]
-    public float focusCompleteAngle = 1.5f;    // 目標角度との差がこの度数以下になったら捉え終わったと判定
+    public float focusCompleteAngle = 1.5f;    // 目標角度との差がこの度数以下になったら「捉え終わった」と判定
     [Min(0f)]
-    public float focusMaxDuration = 0.8f;      // 注目フェーズの最大待機秒数
+    public float focusMaxDuration = 0.8f;      // 注目フェーズの最大待機秒数（無限待ち防止）
     [Min(0f)]
     public float focusHoldDuration = 0.1f;     // 中央に捉え終わってから引き上げ始めるまでの間（秒）
 
     [Header("飛び上がりの設定（今いる位置が基準）")]
     public Transform targetCamera;
-    public float jumpHeight = 8.0f;            // 今いる位置から真上へ飛び上がる高さ
-    public float displayYawOffset = 0.0f;      // 到着時の横向き調整
+    public float jumpHeight = 8.0f;            // 今いる位置から真上へ飛び上がる高さ（OverCamera＋ShowDuration=0では不使用）
+    public float displayYawOffset = 0.0f;      // 到着時の横向き調整（0 / 90 / -90 / 180）
     [Min(0.01f)]
-    public float duration = 1.0f;              // 水面から頂点・頭上まで上がる秒数
+    public float duration = 1.2f;              // 水面から頂点・頭上まで上がる秒数
 
     [Header("見切れ防止の設定（画面内の余白）")]
     public bool clampToScreen = true;
     [Range(0.05f, 0.45f)]
-    public float screenMarginX = 0.2f;         // 左右の端から内側へ確保する割合
+    public float screenMarginX = 0.2f;         // 左右の端から内側へ確保する割合（大きい魚は 0.25〜0.3）
     [Range(0.05f, 0.45f)]
     public float screenMarginY = 0.2f;         // 上下の端から内側へ確保する割合
 
     [Header("ぐるぐる回る獲得演出の設定")]
     [Min(0f)]
-    public float showDuration = 0.0f;          // 頂点で回して見せる秒数
-    public float spinSpeed = 360f;             // 1秒に回る角度
+    public float showDuration = 0.0f;          // 頂点で回して見せる秒数（0なら止まらず抜ける）
+    public float spinSpeed = 360f;             // 1秒に回る角度（360で1回転、マイナスで逆回転、0で回転なし）
 
     [Header("画面外へ抜ける設定")]
     public ExitDirection exitDirection = ExitDirection.OverCamera;
     [Min(0.01f)]
     public float exitDuration = 0.8f;          // 頂点・頭上から画面外へ抜ける秒数
     public float exitDistance = 35.0f;         // 画面外へ移動させる距離
-    public float exitHeightOffset = 6.0f;      // 退場時の高さのずれ
+    public float exitHeightOffset = 4.0f;      // 退場時の高さのずれ（OverCameraなら頭上を通る高さ：4〜8推奨）
 
     [Header("引き上げ中のカメラ追尾設定（注目後の角度が基準）")]
-    public bool trackWithCamera = true;               // カメラ制御全体のスイッチ
+    public bool trackWithCamera = true;               // カメラ制御全体のスイッチ（オフなら一切動かさない）
     [Range(0f, 1f)]
     public float cameraTrackStrength = 0.35f;         // 左右：魚の方向へどれだけ寄せるか
     [Min(0f)]
@@ -68,6 +68,12 @@ public class FishCatch : MonoBehaviour
     public float cameraTurnSpeed = 3.0f;              // 引き上げ中の追従の滑らかさ
     [Min(0f)]
     public float cameraReturnSpeed = 5.0f;            // 退場中にカメラを元の向きへ戻す速さ
+
+    [Header("釣り上げ音の設定")]
+    public AudioSource audioSource;            // action.cs と同じオブジェクト等を指定（空欄なら自分から取得）
+    public AudioClip pullSound;                // 飛び上がる瞬間に鳴らす効果音
+    [Range(0f, 1f)]
+    public float pullVolume = 1.0f;
 
     public bool CanBeCaught => !isCatching && !isCaught;
     public bool IsCaught => isCaught;                 // 画面外へ抜け終わったときに true になる
@@ -116,6 +122,11 @@ public class FishCatch : MonoBehaviour
         if (targetCamera == null && Camera.main != null)
         {
             targetCamera = Camera.main.transform;
+        }
+
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
         }
 
         initialPos = transform.position;
@@ -424,6 +435,11 @@ public class FishCatch : MonoBehaviour
     // カメラが魚を捉え終わったタイミングで、その向きを基準に引き上げ軌道を計算して開始する
     void BeginPullUp()
     {
+        if (audioSource != null && pullSound != null)
+        {
+            audioSource.PlayOneShot(pullSound, pullVolume);
+        }
+
         pullBaseRot = targetCamera.rotation;
         hasPullBaseRot = true;
 

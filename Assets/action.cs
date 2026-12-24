@@ -1,161 +1,64 @@
-﻿using UnityEngine;
+﻿using System;
+using System.Globalization;
 using System.IO.Ports;
 using System.Threading;
-using System.Globalization;
+using UnityEngine;
 
 public class action : MonoBehaviour
 {
-    // Arduinoとのシリアル通信
-    private SerialPort serial;
+    [Header("シリアル通信設定")]
+    public string portName = "COM6";
+    public int baudRate = 115200;
 
-    // 受信スレッド
+    [Header("竿の回転設定")]
+    public Transform targetObject;
+    public float smoothSpeed = 10.0f;
+
+    [Header("釣りシステム連携")]
+    public FishingManager fishingManager;
+    public float state3Cooldown = 1.0f;
+
+    [Header("ルアー着水音の設定")]
+    public AudioSource audioSource;
+    public AudioClip splashSound;
+    [Range(0f, 1f)]
+    public float splashVolume = 1.0f;
+    public bool allowSplashTestKey = true;     // キーボード確認用（本番ではオフ可）
+    public KeyCode splashTestKey = KeyCode.C;  // 確認用キー（C = Cast）
+
+    [Header("デバッグ設定")]
+    public float debugInterval = 2.0f;
+
+    private SerialPort serial;
     private Thread receiveThread;
     private volatile bool running = false;
 
-    // 最新データだけを保存
-    private string latestData = null;
     private readonly object dataLock = new object();
+    private string latestData = null;
 
-    // Unityで傾ける物体（Main Camera ではなく竿などを入れる）
-    public Transform targetObject;
+    private Quaternion initialRotation = Quaternion.identity;
+    private Quaternion targetRotation = Quaternion.identity;
 
-    // FishingManager連携（空欄なら Start で自動検索）
-    public FishingManager fishingManager;
-
-    // 状態3に入ってから状態1へ戻るまでの最低待機時間（秒）
-    [Min(0f)]
-    public float state3Cooldown = 1.0f;
+    private int currentState = 1;
+    private int lastSentState = -1;
     private float state3StartTime = 0f;
 
-    // 初期回転
-    private Quaternion initialRotation;
-    private Quaternion targetRotation;
+    private float accX = 0f;
+    private float accY = 0f;
+    private float accZ = 0f;
 
-    // 回転設定
-    public float rotationMultiplier = 1.0f;
-    public float smoothSpeed = 10.0f;
+    private float debugTimer = 0f;
 
-    // 加速度データ
-    private float accX;
-    private float accY;
-    private float accZ;
-
-    // 状態管理
-    // 1：自由に回転
-    // 2：水中で固定
-    // 3：つり上げ
-    private int currentState = 1;
-
-    // 最後にESP32へ送信した状態
-    private int lastSentState = -1;
-
-    // デバッグ表示間隔
-    private float debugInterval = 2.0f;
-    private float lastDebugTime = 0f;
-
-    // --------------------------------
-    // 状態名を取得
-    // --------------------------------
-    string GetStateName(int state)
-    {
-        switch (state)
-        {
-            case 1:
-                return "状態1：自由に回転";
-
-            case 2:
-                return "状態2：水中で固定（振動ON）";
-
-            case 3:
-                return "状態3：つり上げ（振動OFF）";
-
-            default:
-                return "不明な状態";
-        }
-    }
-
-    // --------------------------------
-    // 状態変更
-    // --------------------------------
-    void ChangeState(int newState)
-    {
-        if (currentState != newState)
-        {
-            int oldState = currentState;
-            currentState = newState;
-
-            // 状態2（水中）から状態3（つり上げ）に変わった瞬間に釣る
-            if (oldState == 2 && newState == 3)
-            {
-                state3StartTime = Time.time;
-
-                if (fishingManager != null)
-                {
-                    fishingManager.TryCatch();
-                }
-                else
-                {
-                    Debug.LogWarning("action: fishingManager が設定されていません。");
-                }
-            }
-
-            Debug.Log(
-                "\n========== 状態変化 ==========\n" +
-                GetStateName(oldState) +
-                "\n       ↓\n" +
-                GetStateName(currentState) +
-                "\n=============================="
-            );
-        }
-    }
-
-    // --------------------------------
-    // ESP32へ状態番号を送信
-    // --------------------------------
-    void SendState(int state)
-    {
-        if (serial == null || !serial.IsOpen)
-            return;
-
-        if (lastSentState != state)
-        {
-            try
-            {
-                serial.WriteLine(state.ToString());
-
-                lastSentState = state;
-
-                Debug.Log(
-                    "[ESP32送信] 状態番号：" + state +
-                    " / " + GetStateName(state)
-                );
-
-                if (state == 2)
-                {
-                    Debug.Log("★ 振動開始指示を送信");
-                }
-                else
-                {
-                    Debug.Log("振動停止指示を送信");
-                }
-            }
-            catch (System.Exception e)
-            {
-                Debug.LogError(
-                    "[ESP32送信エラー] " + e.Message
-                );
-            }
-        }
-    }
-
-    // --------------------------------
-    // 初期設定
-    // --------------------------------
     void Start()
     {
         if (fishingManager == null)
         {
             fishingManager = FindObjectOfType<FishingManager>();
+        }
+
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
         }
 
         if (targetObject != null)
@@ -166,85 +69,75 @@ public class action : MonoBehaviour
 
         try
         {
-            serial = new SerialPort("COM6", 115200);
+            serial = new SerialPort(portName, baudRate);
             serial.ReadTimeout = 100;
             serial.WriteTimeout = 100;
             serial.NewLine = "\n";
             serial.Open();
 
             running = true;
-
             receiveThread = new Thread(ReceiveData);
             receiveThread.IsBackground = true;
             receiveThread.Start();
 
-            Debug.Log("Arduino Connected");
-            Debug.Log(GetStateName(currentState));
-
-            // 初期状態をESP32へ送信
             SendState(currentState);
         }
-        catch (System.Exception e)
+        catch (Exception e)
         {
-            Debug.LogError(
-                "Arduino接続エラー：" + e.Message
-            );
+            Debug.LogError("Arduino接続エラー：" + e.Message);
         }
     }
 
-    // --------------------------------
-    // Arduinoからデータ受信
-    // --------------------------------
     void ReceiveData()
     {
-        while (running)
+        while (running && serial != null && serial.IsOpen)
         {
             try
             {
-                string data = serial.ReadLine();
-
-                // 最新データだけを保存
-                lock (dataLock)
+                string line = serial.ReadLine();
+                if (!string.IsNullOrEmpty(line))
                 {
-                    latestData = data.Trim();
+                    lock (dataLock)
+                    {
+                        latestData = line;
+                    }
                 }
             }
-            catch (System.TimeoutException)
+            catch (TimeoutException)
             {
-                // タイムアウトは無視
+                // タイムアウト時はループを継続して終了フラグを確認する
             }
-            catch
+            catch (Exception)
             {
-                break;
+                // 切断・終了時の例外は無視して安全に抜ける
             }
         }
     }
 
-    // --------------------------------
-    // Unityメイン処理
-    // --------------------------------
     void Update()
     {
-        string data = null;
-
-        // 最新データを取得
+        string dataToParse = null;
         lock (dataLock)
         {
-            if (latestData != null)
+            if (!string.IsNullOrEmpty(latestData))
             {
-                data = latestData;
+                dataToParse = latestData;
                 latestData = null;
             }
         }
 
-        // 最新データだけ解析
-        if (data != null)
+        if (dataToParse != null)
         {
-            ParseData(data);
+            ParseData(dataToParse);
         }
 
-        // 状態2以外では回転
-        if (currentState != 2 && targetObject != null)
+        // キーボードで着水音を確認する用（不要なら Inspector でオフ）
+        if (allowSplashTestKey && Input.GetKeyDown(splashTestKey))
+        {
+            PlaySplashSound();
+        }
+
+        if (targetObject != null && currentState != 2)
         {
             targetObject.localRotation = Quaternion.Slerp(
                 targetObject.localRotation,
@@ -252,73 +145,49 @@ public class action : MonoBehaviour
                 Time.deltaTime * smoothSpeed
             );
         }
+
+        debugTimer += Time.deltaTime;
+        if (debugTimer >= debugInterval)
+        {
+            debugTimer = 0f;
+            Debug.Log($"X:{accX:F2} Y:{accY:F2} Z:{accZ:F2} | 状態: {GetStateName(currentState)}");
+        }
     }
 
-    // --------------------------------
-    // 加速度データ解析
-    // --------------------------------
-    void ParseData(string data)
+    void ParseData(string line)
     {
-        if (!data.StartsWith("X:"))
+        line = line.Trim();
+        if (!line.StartsWith("X:"))
+        {
             return;
+        }
 
-        string[] values = data.Split(
-            new char[] { ' ', '\t' },
-            System.StringSplitOptions.RemoveEmptyEntries
-        );
-
-        if (values.Length < 6)
+        string[] parts = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 6)
+        {
             return;
+        }
 
-        float x = 0f;
-        float y = 0f;
-        float z = 0f;
-
-        bool valid =
-            float.TryParse(
-                values[1],
-                NumberStyles.Float,
-                CultureInfo.InvariantCulture,
-                out x
-            ) &&
-            float.TryParse(
-                values[3],
-                NumberStyles.Float,
-                CultureInfo.InvariantCulture,
-                out y
-            ) &&
-            float.TryParse(
-                values[5],
-                NumberStyles.Float,
-                CultureInfo.InvariantCulture,
-                out z
-            );
-
-        if (!valid)
+        if (!float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) ||
+            !float.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) ||
+            !float.TryParse(parts[5], NumberStyles.Float, CultureInfo.InvariantCulture, out float z))
+        {
             return;
+        }
 
         accX = x;
         accY = y;
         accZ = z;
 
-        // ----------------------------
-        // 状態1：自由に回転
-        // ----------------------------
         if (currentState == 1)
         {
             if (x < -1.0f && z < 0.4f)
             {
                 ChangeState(2);
-
-                // 水中で固定
                 accX = -2.0f;
                 accZ = 0.2f;
             }
         }
-
-        // ----------------------------
-        // 状態2：水中で固定
-        // ----------------------------
         else if (currentState == 2)
         {
             if (x > -0.5f)
@@ -326,68 +195,94 @@ public class action : MonoBehaviour
                 ChangeState(3);
             }
         }
-
-        // ----------------------------
-        // 状態3：つり上げ
-        // ----------------------------
         else if (currentState == 3)
         {
-            // しきい値の重なりですぐ状態1へ戻るのを防ぐため、一定時間たってから戻す
             if (Time.time - state3StartTime >= state3Cooldown && x <= 0.5f)
             {
                 ChangeState(1);
             }
         }
 
-        // 状態変化時にESP32へ送信
-        SendState(currentState);
-
-        // ----------------------------
-        // 回転角度の計算
-        // ----------------------------
         if (currentState != 2)
         {
-            float pitch = Mathf.Atan2(
-                -accX,
-                Mathf.Sqrt(
-                    accY * accY + accZ * accZ
-                )
-            ) * Mathf.Rad2Deg;
-
-            float roll = Mathf.Atan2(
-                accY,
-                accZ
-            ) * Mathf.Rad2Deg;
-
-            targetRotation = initialRotation *
-                Quaternion.Euler(
-                    pitch * rotationMultiplier,
-                    0,
-                    roll * rotationMultiplier
-                );
-        }
-
-        // ----------------------------
-        // 2秒に1回デバッグ表示
-        // ----------------------------
-        if (Time.time - lastDebugTime >= debugInterval)
-        {
-            Debug.Log(
-                "[センサー情報]\n" +
-                "X: " + x.ToString("F2") +
-                " Y: " + y.ToString("F2") +
-                " Z: " + z.ToString("F2") +
-                "\n現在の状態：" +
-                GetStateName(currentState)
-            );
-
-            lastDebugTime = Time.time;
+            float pitch = Mathf.Atan2(-accX, Mathf.Sqrt(accY * accY + accZ * accZ)) * Mathf.Rad2Deg;
+            float roll = Mathf.Atan2(accY, accZ) * Mathf.Rad2Deg;
+            targetRotation = initialRotation * Quaternion.Euler(pitch, 0f, roll);
         }
     }
 
+    void ChangeState(int newState)
+    {
+        if (currentState == newState)
+        {
+            return;
+        }
+
+        int oldState = currentState;
+        currentState = newState;
+
+        // 状態1（自由）から状態2（水中）に変わった瞬間にルアー着水音を鳴らす
+        if (oldState == 1 && newState == 2)
+        {
+            PlaySplashSound();
+        }
+
+        // 状態2（水中）から状態3（つり上げ）に変わった瞬間に釣りを開始する
+        if (oldState == 2 && newState == 3)
+        {
+            state3StartTime = Time.time;
+            if (fishingManager != null)
+            {
+                fishingManager.TryCatch();
+            }
+        }
+
+        SendState(newState);
+    }
+
     // --------------------------------
-    // 終了時に通信停止
+    // ルアー着水音を再生
     // --------------------------------
+    void PlaySplashSound()
+    {
+        if (audioSource != null && splashSound != null)
+        {
+            audioSource.PlayOneShot(splashSound, splashVolume);
+        }
+    }
+
+    void SendState(int state)
+    {
+        if (lastSentState == state)
+        {
+            return;
+        }
+
+        if (serial != null && serial.IsOpen)
+        {
+            try
+            {
+                serial.WriteLine(state.ToString());
+                lastSentState = state;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Arduino送信エラー：" + e.Message);
+            }
+        }
+    }
+
+    string GetStateName(int state)
+    {
+        switch (state)
+        {
+            case 1: return "自由に回転";
+            case 2: return "水中で固定・振動ON";
+            case 3: return "つり上げ・振動OFF";
+            default: return "不明";
+        }
+    }
+
     void OnDestroy()
     {
         running = false;
@@ -402,13 +297,17 @@ public class action : MonoBehaviour
             try
             {
                 if (serial.IsOpen)
+                {
                     serial.Close();
-
-                serial.Dispose();
+                }
             }
-            catch (System.Exception e)
+            catch (Exception)
             {
-                Debug.LogWarning(e.Message);
+            }
+            finally
+            {
+                serial.Dispose();
+                serial = null;
             }
         }
 
