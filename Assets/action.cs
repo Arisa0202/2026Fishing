@@ -1,5 +1,4 @@
-﻿
-using UnityEngine;
+﻿using UnityEngine;
 using System.IO.Ports;
 using System.Threading;
 using System.Globalization;
@@ -17,8 +16,16 @@ public class action : MonoBehaviour
     private string latestData = null;
     private readonly object dataLock = new object();
 
-    // Unityで傾ける物体
+    // Unityで傾ける物体（Main Camera ではなく竿などを入れる）
     public Transform targetObject;
+
+    // FishingManager連携（空欄なら Start で自動検索）
+    public FishingManager fishingManager;
+
+    // 状態3に入ってから状態1へ戻るまでの最低待機時間（秒）
+    [Min(0f)]
+    public float state3Cooldown = 1.0f;
+    private float state3StartTime = 0f;
 
     // 初期回転
     private Quaternion initialRotation;
@@ -77,6 +84,21 @@ public class action : MonoBehaviour
             int oldState = currentState;
             currentState = newState;
 
+            // 状態2（水中）から状態3（つり上げ）に変わった瞬間に釣る
+            if (oldState == 2 && newState == 3)
+            {
+                state3StartTime = Time.time;
+
+                if (fishingManager != null)
+                {
+                    fishingManager.TryCatch();
+                }
+                else
+                {
+                    Debug.LogWarning("action: fishingManager が設定されていません。");
+                }
+            }
+
             Debug.Log(
                 "\n========== 状態変化 ==========\n" +
                 GetStateName(oldState) +
@@ -131,6 +153,11 @@ public class action : MonoBehaviour
     // --------------------------------
     void Start()
     {
+        if (fishingManager == null)
+        {
+            fishingManager = FindObjectOfType<FishingManager>();
+        }
+
         if (targetObject != null)
         {
             initialRotation = targetObject.localRotation;
@@ -305,7 +332,8 @@ public class action : MonoBehaviour
         // ----------------------------
         else if (currentState == 3)
         {
-            if (x <= 0.5f)
+            // しきい値の重なりですぐ状態1へ戻るのを防ぐため、一定時間たってから戻す
+            if (Time.time - state3StartTime >= state3Cooldown && x <= 0.5f)
             {
                 ChangeState(1);
             }

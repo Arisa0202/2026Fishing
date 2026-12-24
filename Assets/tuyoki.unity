@@ -301,6 +301,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a84b9816234a68a4a930b2cf04d4e5ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  focusCameraBeforePull: 1
+  centerFishOnFocus: 1
+  focusTurnSpeed: 10
+  focusCompleteAngle: 1.5
+  focusMaxDuration: 0.8
+  focusHoldDuration: 0.1
   targetCamera: {fileID: 1283450644}
   jumpHeight: 8
   displayYawOffset: 0
@@ -453,6 +459,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   targetObject: {fileID: 475269711}
+  fishingManager: {fileID: 654501770}
+  state3Cooldown: 1
   rotationMultiplier: 1
   smoothSpeed: 10
 --- !u!4 &475269711 stripped
@@ -611,6 +619,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a84b9816234a68a4a930b2cf04d4e5ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  focusCameraBeforePull: 1
+  centerFishOnFocus: 1
+  focusTurnSpeed: 10
+  focusCompleteAngle: 1.5
+  focusMaxDuration: 0.8
+  focusHoldDuration: 0.1
   targetCamera: {fileID: 1283450644}
   jumpHeight: 8
   displayYawOffset: 0
@@ -789,6 +803,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dafe27c790a25ea4fa6e9a0d7867e80b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  allowSpaceKey: 1
   autoCatchNext: 0
   resetKey: 114
 --- !u!1001 &795599538
@@ -1728,6 +1743,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a84b9816234a68a4a930b2cf04d4e5ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  focusCameraBeforePull: 1
+  centerFishOnFocus: 1
+  focusTurnSpeed: 10
+  focusCompleteAngle: 1.5
+  focusMaxDuration: 0.8
+  focusHoldDuration: 0.1
   targetCamera: {fileID: 1283450644}
   jumpHeight: 8
   displayYawOffset: 0
@@ -1785,6 +1806,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a84b9816234a68a4a930b2cf04d4e5ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  focusCameraBeforePull: 1
+  centerFishOnFocus: 1
+  focusTurnSpeed: 10
+  focusCompleteAngle: 1.5
+  focusMaxDuration: 0.8
+  focusHoldDuration: 0.1
   targetCamera: {fileID: 1283450644}
   jumpHeight: 8
   displayYawOffset: 0
@@ -1904,6 +1931,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a84b9816234a68a4a930b2cf04d4e5ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  focusCameraBeforePull: 1
+  centerFishOnFocus: 1
+  focusTurnSpeed: 10
+  focusCompleteAngle: 1.5
+  focusMaxDuration: 0.8
+  focusHoldDuration: 0.1
   targetCamera: {fileID: 1283450644}
   jumpHeight: 8
   displayYawOffset: 0

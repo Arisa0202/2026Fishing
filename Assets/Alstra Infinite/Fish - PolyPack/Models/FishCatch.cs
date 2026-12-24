@@ -4,50 +4,68 @@ public class FishCatch : MonoBehaviour
 {
     public enum ExitDirection
     {
-        Right,      // 右の画面外へ抜ける
-        Left,       // 左の画面外へ抜ける
-        Up,         // 上の画面外へ飛び抜ける
-        OverCamera  // カメラの上を飛び越えて後ろへ抜ける
+        Up = 2,         // 上の画面外へ飛び抜ける
+        OverCamera = 3  // カメラの上を飛び越えて後ろへ抜ける
     }
+
+    private enum CatchPhase
+    {
+        Idle,           // 待機
+        FocusingCamera, // 先にカメラを魚の方へ向けている最中
+        FocusHold,      // 中央に捉え終わったあとの一瞬の間
+        Pulling         // 引き上げから画面外へ退場中
+    }
+
+    [Header("先にカメラを魚へ向ける設定（捉えてから引き上げる）")]
+    public bool focusCameraBeforePull = true;  // オンなら、カメラが向き終わってから引き上げ始める
+    public bool centerFishOnFocus = true;      // オンなら、引き上げ前の注目時は必ず画面のど真ん中に捉える
+    [Min(0f)]
+    public float focusTurnSpeed = 10.0f;       // 最初に魚の方へカメラを向ける速さ
+    [Min(0.1f)]
+    public float focusCompleteAngle = 1.5f;    // 目標角度との差がこの度数以下になったら捉え終わったと判定
+    [Min(0f)]
+    public float focusMaxDuration = 0.8f;      // 注目フェーズの最大待機秒数
+    [Min(0f)]
+    public float focusHoldDuration = 0.1f;     // 中央に捉え終わってから引き上げ始めるまでの間（秒）
 
     [Header("飛び上がりの設定（今いる位置が基準）")]
     public Transform targetCamera;
-    public float jumpHeight = 8.0f;       // 今いる位置から真上へ飛び上がる高さ（OverCamera＋ShowDuration=0では不使用）
-    public float displayYawOffset = 0.0f; // 到着時の横向き調整（0 / 90 / -90 / 180）
+    public float jumpHeight = 8.0f;            // 今いる位置から真上へ飛び上がる高さ
+    public float displayYawOffset = 0.0f;      // 到着時の横向き調整
     [Min(0.01f)]
-    public float duration = 1.2f;         // 水面から頂点・頭上まで上がる秒数
+    public float duration = 1.0f;              // 水面から頂点・頭上まで上がる秒数
 
     [Header("見切れ防止の設定（画面内の余白）")]
     public bool clampToScreen = true;
     [Range(0.05f, 0.45f)]
-    public float screenMarginX = 0.2f;    // 左右の端から内側へ確保する割合（大きい魚は 0.25〜0.3）
+    public float screenMarginX = 0.2f;         // 左右の端から内側へ確保する割合
     [Range(0.05f, 0.45f)]
-    public float screenMarginY = 0.2f;    // 上下の端から内側へ確保する割合
+    public float screenMarginY = 0.2f;         // 上下の端から内側へ確保する割合
 
     [Header("ぐるぐる回る獲得演出の設定")]
     [Min(0f)]
-    public float showDuration = 0.0f;     // 頂点で回して見せる秒数（0なら止まらず抜ける）
-    public float spinSpeed = 360f;        // 1秒に回る角度（360で1回転、マイナスで逆回転、0で回転なし）
+    public float showDuration = 0.0f;          // 頂点で回して見せる秒数
+    public float spinSpeed = 360f;             // 1秒に回る角度
 
     [Header("画面外へ抜ける設定")]
-    public ExitDirection exitDirection = ExitDirection.Right;
+    public ExitDirection exitDirection = ExitDirection.OverCamera;
     [Min(0.01f)]
-    public float exitDuration = 0.8f;     // 頂点・頭上から画面外へ抜ける秒数
-    public float exitDistance = 35.0f;    // 画面外へ移動させる距離
-    public float exitHeightOffset = 4.0f; // 退場時の高さのずれ（OverCameraなら頭上を通る高さ：4〜8推奨）
+    public float exitDuration = 0.8f;          // 頂点・頭上から画面外へ抜ける秒数
+    public float exitDistance = 35.0f;         // 画面外へ移動させる距離
+    public float exitHeightOffset = 6.0f;      // 退場時の高さのずれ
 
-    [Header("カメラ追尾の設定（左右と上下を別々に調整）")]
-    public bool trackWithCamera = true;
+    [Header("引き上げ中のカメラ追尾設定（注目後の角度が基準）")]
+    public bool trackWithCamera = true;               // カメラ制御全体のスイッチ
     [Range(0f, 1f)]
     public float cameraTrackStrength = 0.35f;         // 左右：魚の方向へどれだけ寄せるか
     [Min(0f)]
-    public float maxCameraTurnAngle = 20.0f;          // 左右：元の向きから最大何度まで回すか
+    public float maxCameraTurnAngle = 20.0f;          // 左右：基準角度から最大何度まで回すか
     [Range(0f, 1f)]
     public float cameraVerticalTrackStrength = 0.15f; // 上下：魚の方向へどれだけ寄せるか（0で固定）
     [Min(0f)]
-    public float maxCameraVerticalAngle = 5.0f;       // 上下：元の向きから最大何度まで傾けるか
+    public float maxCameraVerticalAngle = 5.0f;       // 上下：基準角度から最大何度まで傾けるか
     [Min(0f)]
-    public float cameraTurnSpeed = 3.0f;              // 追従の滑らかさ（小さいほどゆっくり）
+    public float cameraTurnSpeed = 3.0f;              // 引き上げ中の追従の滑らかさ
     [Min(0f)]
     public float cameraReturnSpeed = 5.0f;            // 退場中にカメラを元の向きへ戻す速さ
 
@@ -55,10 +73,13 @@ public class FishCatch : MonoBehaviour
     public bool IsCaught => isCaught;                 // 画面外へ抜け終わったときに true になる
     public bool IsCatching => isCatching;
 
+    private CatchPhase phase = CatchPhase.Idle;
     private bool isCatching = false;
     private bool isCaught = false;
     private bool didMoveCamera = false;
     private float timer = 0f;
+    private float focusTimer = 0f;
+    private float holdTimer = 0f;
 
     private Vector3 startPos;
     private Vector3 passPos;
@@ -69,9 +90,15 @@ public class FishCatch : MonoBehaviour
     private Vector3 exitEndTangent;
     private Quaternion startRot;
     private Quaternion targetDisplayRot;
+    private Quaternion focusTargetRot;
+    private Quaternion pullBaseRot;
+    private bool hasPullBaseRot = false;
+
     private float safeDuration = 1.2f;
     private float safeShowDuration = 0.0f;
     private float safeExitDuration = 0.8f;
+    private float safeFocusMaxDuration = 0.8f;
+    private float safeFocusHoldDuration = 0.1f;
 
     private FishSwim swimScript;
 
@@ -114,6 +141,45 @@ public class FishCatch : MonoBehaviour
             return;
         }
 
+        switch (phase)
+        {
+            case CatchPhase.FocusingCamera:
+                focusTimer += Time.deltaTime;
+                RotateCameraToward(focusTargetRot, focusTurnSpeed);
+
+                if (Quaternion.Angle(targetCamera.rotation, focusTargetRot) <= focusCompleteAngle
+                    || focusTimer >= safeFocusMaxDuration)
+                {
+                    if (safeFocusHoldDuration > 0f)
+                    {
+                        holdTimer = 0f;
+                        phase = CatchPhase.FocusHold;
+                    }
+                    else
+                    {
+                        BeginPullUp();
+                    }
+                }
+                break;
+
+            case CatchPhase.FocusHold:
+                holdTimer += Time.deltaTime;
+                RotateCameraToward(focusTargetRot, focusTurnSpeed);
+
+                if (holdTimer >= safeFocusHoldDuration)
+                {
+                    BeginPullUp();
+                }
+                break;
+
+            case CatchPhase.Pulling:
+                UpdatePulling();
+                break;
+        }
+    }
+
+    void UpdatePulling()
+    {
         timer += Time.deltaTime;
         float showEndTime = safeDuration + safeShowDuration;
         float totalDuration = showEndTime + safeExitDuration;
@@ -162,6 +228,7 @@ public class FishCatch : MonoBehaviour
             transform.position = exitPos;
             isCatching = false;
             isCaught = true;
+            phase = CatchPhase.Idle;
         }
     }
 
@@ -176,54 +243,98 @@ public class FishCatch : MonoBehaviour
         return h00 * p0 + h10 * m0 + h01 * p1 + h11 * m1;
     }
 
-    void LookCameraTowardFish()
+    Quaternion ComputeCameraTargetRotation(
+        Vector3 targetWorldPos,
+        Quaternion baseRot,
+        float yawStrength,
+        float maxYaw,
+        float pitchStrength,
+        float maxPitch)
     {
-        bool canTrackYaw = cameraTrackStrength > 0f && maxCameraTurnAngle > 0f;
-        bool canTrackPitch = cameraVerticalTrackStrength > 0f && maxCameraVerticalAngle > 0f;
-        if (cameraTurnSpeed <= 0f || (!canTrackYaw && !canTrackPitch))
+        bool canTrackYaw = yawStrength > 0f && maxYaw > 0f;
+        bool canTrackPitch = pitchStrength > 0f && maxPitch > 0f;
+        if (!canTrackYaw && !canTrackPitch)
         {
-            return;
+            return baseRot;
         }
 
-        Quaternion baseRot = hasInitialCameraRot ? initialCameraRot : targetCamera.rotation;
-        Vector3 baseForward = baseRot * Vector3.forward;
-        Vector3 lookDir = transform.position - targetCamera.position;
+        Vector3 lookDir = targetWorldPos - targetCamera.position;
         if (lookDir.sqrMagnitude <= 0.01f)
         {
-            return;
+            return baseRot;
         }
 
-        // 左右（Yaw）の追従
-        float appliedYaw = 0f;
+        Vector3 baseForward = baseRot * Vector3.forward;
         Vector3 baseFlat = new Vector3(baseForward.x, 0f, baseForward.z);
         Vector3 lookFlat = new Vector3(lookDir.x, 0f, lookDir.z);
+
+        // 左右（Yaw）
+        float appliedYaw = 0f;
         if (canTrackYaw && baseFlat.sqrMagnitude > 0.001f && lookFlat.sqrMagnitude > 0.001f)
         {
             float yawDelta = Vector3.SignedAngle(baseFlat, lookFlat, Vector3.up);
-            appliedYaw = Mathf.Clamp(yawDelta * cameraTrackStrength, -maxCameraTurnAngle, maxCameraTurnAngle);
+            appliedYaw = Mathf.Clamp(yawDelta * yawStrength, -maxYaw, maxYaw);
         }
 
-        // 上下（Pitch）の追従（少しだけ傾ける）
+        // 上下（Pitch）
         float appliedPitch = 0f;
         if (canTrackPitch)
         {
             float basePitch = Mathf.Atan2(baseForward.y, baseFlat.magnitude) * Mathf.Rad2Deg;
             float lookPitch = Mathf.Atan2(lookDir.y, lookFlat.magnitude) * Mathf.Rad2Deg;
             float pitchDelta = lookPitch - basePitch;
-            appliedPitch = Mathf.Clamp(pitchDelta * cameraVerticalTrackStrength, -maxCameraVerticalAngle, maxCameraVerticalAngle);
+            appliedPitch = Mathf.Clamp(pitchDelta * pitchStrength, -maxPitch, maxPitch);
 
             // 真上・真下を超えてひっくり返らないように制限
             float clampedTargetPitch = Mathf.Clamp(basePitch + appliedPitch, -85f, 85f);
             appliedPitch = clampedTargetPitch - basePitch;
         }
 
-        // 左右をワールドY軸で回し、上下をカメラのローカルX軸で少しだけ傾ける（横傾きを防ぐ）
+        // 左右をワールドY軸で回し、上下をカメラのローカルX軸で傾ける（横傾きを防ぐ）
         Quaternion targetRot = Quaternion.AngleAxis(appliedYaw, Vector3.up) * baseRot;
         targetRot = targetRot * Quaternion.Euler(-appliedPitch, 0f, 0f);
+        return targetRot;
+    }
+
+    void RotateCameraToward(Quaternion targetRot, float turnSpeed)
+    {
+        if (targetCamera == null || turnSpeed <= 0f)
+        {
+            return;
+        }
 
         didMoveCamera = true;
-        float t = 1f - Mathf.Exp(-cameraTurnSpeed * Time.deltaTime);
+        float t = 1f - Mathf.Exp(-turnSpeed * Time.deltaTime);
         targetCamera.rotation = Quaternion.Slerp(targetCamera.rotation, targetRot, t);
+    }
+
+    void LookCameraTowardFish()
+    {
+        if (cameraTurnSpeed <= 0f)
+        {
+            return;
+        }
+
+        bool canTrackYaw = cameraTrackStrength > 0f && maxCameraTurnAngle > 0f;
+        bool canTrackPitch = cameraVerticalTrackStrength > 0f && maxCameraVerticalAngle > 0f;
+        if (!canTrackYaw && !canTrackPitch)
+        {
+            return;
+        }
+
+        Quaternion baseRot = hasPullBaseRot
+            ? pullBaseRot
+            : (hasInitialCameraRot ? initialCameraRot : targetCamera.rotation);
+
+        Quaternion targetRot = ComputeCameraTargetRotation(
+            transform.position,
+            baseRot,
+            cameraTrackStrength,
+            maxCameraTurnAngle,
+            cameraVerticalTrackStrength,
+            maxCameraVerticalAngle);
+
+        RotateCameraToward(targetRot, cameraTurnSpeed);
     }
 
     void ReturnCameraToInitial()
@@ -269,6 +380,53 @@ public class FishCatch : MonoBehaviour
         startPos = transform.position;
         startRot = transform.rotation;
 
+        safeDuration = Mathf.Max(0.01f, duration);
+        safeShowDuration = Mathf.Max(0f, showDuration);
+        safeExitDuration = Mathf.Max(0.01f, exitDuration);
+        safeFocusMaxDuration = Mathf.Max(0f, focusMaxDuration);
+        safeFocusHoldDuration = Mathf.Max(0f, focusHoldDuration);
+
+        timer = 0f;
+        focusTimer = 0f;
+        holdTimer = 0f;
+        hasPullBaseRot = false;
+        didMoveCamera = false;
+        isCatching = true;
+        isCaught = false;
+
+        // 先にカメラを魚の方へ向け終わってから引き上げる
+        if (trackWithCamera && focusCameraBeforePull && safeFocusMaxDuration > 0f && focusTurnSpeed > 0f)
+        {
+            Quaternion baseRot = hasInitialCameraRot ? initialCameraRot : targetCamera.rotation;
+            if (centerFishOnFocus)
+            {
+                focusTargetRot = ComputeCameraTargetRotation(startPos, baseRot, 1f, 180f, 1f, 180f);
+            }
+            else
+            {
+                focusTargetRot = ComputeCameraTargetRotation(
+                    startPos,
+                    baseRot,
+                    cameraTrackStrength,
+                    maxCameraTurnAngle,
+                    cameraVerticalTrackStrength,
+                    maxCameraVerticalAngle);
+            }
+
+            phase = CatchPhase.FocusingCamera;
+        }
+        else
+        {
+            BeginPullUp();
+        }
+    }
+
+    // カメラが魚を捉え終わったタイミングで、その向きを基準に引き上げ軌道を計算して開始する
+    void BeginPullUp()
+    {
+        pullBaseRot = targetCamera.rotation;
+        hasPullBaseRot = true;
+
         Vector3 flatForward = targetCamera.forward;
         flatForward.y = 0f;
         if (flatForward.sqrMagnitude < 0.001f)
@@ -278,12 +436,8 @@ public class FishCatch : MonoBehaviour
         flatForward.Normalize();
         Vector3 flatRight = Vector3.Cross(Vector3.up, flatForward);
 
-        safeDuration = Mathf.Max(0.01f, duration);
-        safeShowDuration = Mathf.Max(0f, showDuration);
-        safeExitDuration = Mathf.Max(0.01f, exitDuration);
-
-        // OverCamera かつ Show Duration が 0 のときは、真上に跳ねず一気に頭上へ引き上げる
-        bool directOverCamera = (exitDirection == ExitDirection.OverCamera && safeShowDuration <= 0f);
+        // OverCamera（または未設定の旧値）かつ Show Duration が 0 のときは、真上に跳ねず一気に頭上へ引き上げる
+        bool directOverCamera = (exitDirection != ExitDirection.Up && safeShowDuration <= 0f);
 
         if (directOverCamera)
         {
@@ -320,16 +474,11 @@ public class FishCatch : MonoBehaviour
             // 退場点（画面外）
             switch (exitDirection)
             {
-                case ExitDirection.Right:
-                    exitPos = passPos + flatRight * exitDistance + Vector3.up * exitHeightOffset;
-                    break;
-                case ExitDirection.Left:
-                    exitPos = passPos - flatRight * exitDistance + Vector3.up * exitHeightOffset;
-                    break;
                 case ExitDirection.Up:
                     exitPos = passPos + Vector3.up * exitDistance;
                     break;
                 case ExitDirection.OverCamera:
+                default:
                     {
                         // 補正後の左右位置を保ったままカメラの後ろへ抜ける
                         float currentSide = Vector3.Dot(passPos - targetCamera.position, flatRight);
@@ -394,9 +543,7 @@ public class FishCatch : MonoBehaviour
         }
 
         timer = 0f;
-        isCatching = true;
-        isCaught = false;
-        didMoveCamera = false;
+        phase = CatchPhase.Pulling;
     }
 
     // シーンを再読み込みせず、魚と（動かした場合のみ）カメラを元に戻す
@@ -404,7 +551,11 @@ public class FishCatch : MonoBehaviour
     {
         isCatching = false;
         isCaught = false;
+        phase = CatchPhase.Idle;
         timer = 0f;
+        focusTimer = 0f;
+        holdTimer = 0f;
+        hasPullBaseRot = false;
 
         if (hasInitialTransform)
         {

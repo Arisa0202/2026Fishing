@@ -4,7 +4,8 @@ using UnityEngine;
 public class FishingManager : MonoBehaviour
 {
     [Header("次の釣りへの移行設定")]
-    public bool autoCatchNext = false;   // true: 画面外へ出たら自動で次の魚を釣る / false: 次のSpaceを待つ
+    public bool allowSpaceKey = true;    // true: スペースキーでも釣れる（テスト用）
+    public bool autoCatchNext = false;   // true: 画面外へ出たら自動で次の魚を釣る / false: 次の入力を待つ
     public KeyCode resetKey = KeyCode.R; // 手動リセットキー
 
     private FishCatch activeFish;
@@ -38,16 +39,23 @@ public class FishingManager : MonoBehaviour
             }
         }
 
-        if (Input.GetKeyDown(KeyCode.Space))
+        // スペースキー（テスト用）
+        if (allowSpaceKey && Input.GetKeyDown(KeyCode.Space))
         {
-            // 飛び込み中〜画面外へ退場中は二重起動を防ぐ
-            if (activeFish != null && activeFish.IsCatching)
-            {
-                return;
-            }
-
-            CatchRandomFish(lastCaughtFish);
+            TryCatch();
         }
+    }
+
+    // スペースキーと竿の振りの両方から呼ぶ
+    public void TryCatch()
+    {
+        // 注目中〜引き上げ中〜画面外へ退場中は二重起動を防ぐ
+        if (activeFish != null && activeFish.IsCatching)
+        {
+            return;
+        }
+
+        CatchRandomFish(lastCaughtFish);
     }
 
     void CatchRandomFish(FishCatch excludeFish = null)
