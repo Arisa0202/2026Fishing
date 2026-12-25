@@ -330,6 +330,14 @@ MonoBehaviour:
   audioSource: {fileID: 475269712}
   pullSound: {fileID: 8300000, guid: 8b6c04e125d66374083af50f7e3ff500, type: 3}
   pullVolume: 1
+  splashPrefab: {fileID: 7138889021126146150, guid: 07944d1ab41b9b446bd0f2730866ed10, type: 3}
+  useFixedWaterY: 1
+  waterSurfaceY: 0
+  splashYOffset: 0
+  splashLifetime: 2.5
+  splashBaseDistance: 10
+  minSplashScale: 0.8
+  maxSplashScale: 3.5
 --- !u!1 &470181824
 GameObject:
   m_ObjectHideFlags: 0
@@ -461,9 +469,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 382053e20c90cdc4c9dec973f8514755, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  portName: COM6
+  portName: COM4
   baudRate: 115200
   targetObject: {fileID: 475269711}
+  rotationMultiplier: 1
   smoothSpeed: 10
   fishingManager: {fileID: 654501770}
   state3Cooldown: 1
@@ -472,7 +481,14 @@ MonoBehaviour:
   splashVolume: 1
   allowSplashTestKey: 1
   splashTestKey: 99
-  debugInterval: 2
+  struggleAudioSource: {fileID: 475269712}
+  struggleSound: {fileID: 8300000, guid: a9f461062cf15474aaf00057a5a6f7a8, type: 3}
+  struggleVolume: 1
+  syncStruggleWithVibration: 1
+  struggleStartDelay: 0
+  struggleLoop: 1
+  allowStruggleTestKey: 1
+  struggleTestKey: 118
 --- !u!4 &475269711 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 8b48407a8991c454aa719dff922bc981, type: 3}
@@ -754,6 +770,14 @@ MonoBehaviour:
   audioSource: {fileID: 475269712}
   pullSound: {fileID: 8300000, guid: 8b6c04e125d66374083af50f7e3ff500, type: 3}
   pullVolume: 1
+  splashPrefab: {fileID: 7138889021126146150, guid: 07944d1ab41b9b446bd0f2730866ed10, type: 3}
+  useFixedWaterY: 1
+  waterSurfaceY: 0
+  splashYOffset: 0
+  splashLifetime: 2.5
+  splashBaseDistance: 10
+  minSplashScale: 0.8
+  maxSplashScale: 3.5
 --- !u!1 &639285459
 GameObject:
   m_ObjectHideFlags: 0
@@ -927,6 +951,18 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8b48407a8991c454aa719dff922bc981, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 8b48407a8991c454aa719dff922bc981, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 8b48407a8991c454aa719dff922bc981, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 8b48407a8991c454aa719dff922bc981, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
@@ -936,15 +972,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8b48407a8991c454aa719dff922bc981, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -8.9
+      value: -8
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8b48407a8991c454aa719dff922bc981, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8b48407a8991c454aa719dff922bc981, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8b48407a8991c454aa719dff922bc981, type: 3}
       propertyPath: m_LocalRotation.y
@@ -956,7 +992,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8b48407a8991c454aa719dff922bc981, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
+      value: 90
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8b48407a8991c454aa719dff922bc981, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
@@ -1881,6 +1917,14 @@ MonoBehaviour:
   audioSource: {fileID: 475269712}
   pullSound: {fileID: 8300000, guid: 8b6c04e125d66374083af50f7e3ff500, type: 3}
   pullVolume: 1
+  splashPrefab: {fileID: 7138889021126146150, guid: 07944d1ab41b9b446bd0f2730866ed10, type: 3}
+  useFixedWaterY: 1
+  waterSurfaceY: 0
+  splashYOffset: 0
+  splashLifetime: 2.5
+  splashBaseDistance: 10
+  minSplashScale: 0.8
+  maxSplashScale: 3.5
 --- !u!1 &1834464293 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7770584863604633872, guid: 67de17aaa6711224f80123d9b1ef8cb7, type: 3}
@@ -1947,6 +1991,14 @@ MonoBehaviour:
   audioSource: {fileID: 475269712}
   pullSound: {fileID: 8300000, guid: 8b6c04e125d66374083af50f7e3ff500, type: 3}
   pullVolume: 1
+  splashPrefab: {fileID: 7138889021126146150, guid: 07944d1ab41b9b446bd0f2730866ed10, type: 3}
+  useFixedWaterY: 1
+  waterSurfaceY: 0
+  splashYOffset: 0
+  splashLifetime: 2.5
+  splashBaseDistance: 10
+  minSplashScale: 0.8
+  maxSplashScale: 3.5
 --- !u!1001 &1904245880
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2075,6 +2127,14 @@ MonoBehaviour:
   audioSource: {fileID: 475269712}
   pullSound: {fileID: 8300000, guid: 8b6c04e125d66374083af50f7e3ff500, type: 3}
   pullVolume: 1
+  splashPrefab: {fileID: 7138889021126146150, guid: 07944d1ab41b9b446bd0f2730866ed10, type: 3}
+  useFixedWaterY: 1
+  waterSurfaceY: 0
+  splashYOffset: 0
+  splashLifetime: 2.5
+  splashBaseDistance: 10
+  minSplashScale: 0.8
+  maxSplashScale: 3.5
 --- !u!1 &2040749323
 GameObject:
   m_ObjectHideFlags: 0

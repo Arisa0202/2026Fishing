@@ -75,6 +75,16 @@ public class FishCatch : MonoBehaviour
     [Range(0f, 1f)]
     public float pullVolume = 1.0f;
 
+    [Header("水しぶき演出の設定")]
+    public GameObject splashPrefab;            // 水しぶきのPrefab
+    public bool useFixedWaterY = true;         // オンなら海面の高さに固定して出す
+    public float waterSurfaceY = 0.0f;         // 海面（Sea）のY座標
+    public float splashYOffset = 0.2f;         // 海面から少し上にずらす微調整
+    public float splashLifetime = 2.5f;        // 水しぶきを自動削除する秒数
+    public float splashBaseDistance = 10.0f;   // 倍率1.0になる基準の距離（カメラからの距離）
+    public float minSplashScale = 0.8f;        // 近いときの最小倍率
+    public float maxSplashScale = 3.5f;        // 遠いときの最大倍率
+
     public bool CanBeCaught => !isCatching && !isCaught;
     public bool IsCaught => isCaught;                 // 画面外へ抜け終わったときに true になる
     public bool IsCatching => isCatching;
@@ -440,6 +450,8 @@ public class FishCatch : MonoBehaviour
             audioSource.PlayOneShot(pullSound, pullVolume);
         }
 
+        SpawnSplash();
+
         pullBaseRot = targetCamera.rotation;
         hasPullBaseRot = true;
 
@@ -589,5 +601,31 @@ public class FishCatch : MonoBehaviour
         {
             swimScript.enabled = wasSwimEnabled;
         }
+    }
+    void SpawnSplash()
+    {
+        if (splashPrefab == null)
+        {
+            return;
+        }
+
+        Vector3 splashPos = startPos;
+        if (useFixedWaterY)
+        {
+            splashPos.y = waterSurfaceY;
+        }
+        splashPos.y += splashYOffset;
+
+        GameObject splash = Instantiate(splashPrefab, splashPos, Quaternion.identity);
+
+        // ★カメラからの距離に応じてサイズを拡大する
+        if (targetCamera != null && splashBaseDistance > 0.01f)
+        {
+            float distance = Vector3.Distance(targetCamera.position, splashPos);
+            float scale = Mathf.Clamp(distance / splashBaseDistance, minSplashScale, maxSplashScale);
+            splash.transform.localScale = Vector3.one * scale;
+        }
+
+        Destroy(splash, splashLifetime);
     }
 }
